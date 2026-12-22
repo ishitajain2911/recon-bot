@@ -7,15 +7,15 @@ BASE_PRICES ={ "AAPL": 190.0, "MSFT": 450.0, "GOOG": 260.0, "TSLA":350.0, "NVDA"
 
 
 def make_clean_trades(n: int, rng: np.random.Generator) -> pd.DataFrame:
-     """Return n made-up trades with the README's 6 columns."""
-     trade_ids = [f"T{i:03d}" for i in range(1,n+1)]
-     trade_date = "2026-12-20"
-     tickers=rng.choice(TICKERS, size=n)
-     sides=rng.choice(["BUY", "SELL"], size=n)
-     qtys=rng.integers(1,501, size=n)
-     prices = [round(BASE_PRICES[t] * (1 + rng.uniform(-0.02, 0.02)), 2) for t in tickers]
+    """Return n made-up trades with the README's 6 columns."""
+    trade_ids = [f"T{i:03d}" for i in range(1,n+1)]
+    trade_date = "2026-12-20"
+    tickers=rng.choice(TICKERS, size=n)
+    sides=rng.choice(["BUY", "SELL"], size=n)
+    qtys=rng.integers(1,501, size=n)
+    prices = [round(BASE_PRICES[t] * (1 + rng.uniform(-0.02, 0.02)), 2) for t in tickers]
 
-     return pd.DataFrame({
+    return pd.DataFrame({
     "trade_id": trade_ids,
     "trade_date": trade_date,
     "ticker" :tickers,
@@ -38,7 +38,7 @@ def inject_breaks(internal: pd.DataFrame, rng: np.random.Generator):
     missing_ids = picked[0:2]
     qty_ids     = picked[2:4]
     price_ids   = picked[4:6]
-    nudge_id    = picked[6]          # TODO: just one id, not a slice
+    nudge_id    = picked[6]          
 
     # 2. Missing at broker: delete those rows from broker
     broker = broker[~broker["trade_id"].isin(missing_ids)]
@@ -50,28 +50,26 @@ def inject_breaks(internal: pd.DataFrame, rng: np.random.Generator):
     broker.loc[mask, "qty"] = broker.loc[mask,"qty"] +10
     for tid in qty_ids:
         answer_key.append({"trade_id":tid, "break_type":"qty_mismatch"})
-    # TODO: add to answer_key ("qty_mismatch")
-
-    # 4. Price mismatch: TODO, same pattern, + 1.50 → "price_mismatch"
+   
+    # 4. Price mismatch
     mask = broker["trade_id"].isin(price_ids)
-    broker.loc[mask, "price"] = broker.loc[mask,"price"] +10
+    broker.loc[mask, "price"] = broker.loc[mask,"price"] + 1.50
     for tid in price_ids:
         answer_key.append({"trade_id":tid, "break_type":"price_mismatch"})
 
-    # 5. Tiny nudge: TODO, + 0.001 on nudge_id. NOT added to answer_key!
+    # 5. Tiny nudge
     mask = broker["trade_id"]==(nudge_id)
     broker.loc[mask, "price"] = broker.loc[mask,"price"] +0.001
 
-    # 6. Missing internally: TODO, add a new row T999 to broker → "missing_internally"
-    #    hint: pd.concat([broker, pd.DataFrame([{...one row dict...}])])
+    # 6. Missing internally
     new_row = {
-    "trade_id":   "T999",
-    "trade_date": "2026-12-20",
-    "ticker":     "MSFT",
-    "side":       "BUY",
-    "qty":        100,
-    "price":      450.0,
-}
+        "trade_id":   "T999",
+        "trade_date": "2026-12-20",
+        "ticker":     "MSFT",
+        "side":       "BUY",
+        "qty":        100,
+        "price":      450.0,
+    }
     broker = pd.concat([broker, pd.DataFrame([new_row])], ignore_index=True)
     answer_key.append({"trade_id": "T999", "break_type": "missing_internally"})
 
