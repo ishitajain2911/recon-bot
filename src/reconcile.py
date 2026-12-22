@@ -1,4 +1,5 @@
 import pandas as pd 
+import numpy as np
 
 def load_trades(path: str) -> pd.DataFrame:
     """Read one trades CSV."""
@@ -29,6 +30,26 @@ def find_missing(merged: pd.DataFrame) -> pd.DataFrame:
     result=pd.concat([left,right], ignore_index=True)
     return result
 
+def find_mismatches(merged: pd.DataFrame) -> pd.DataFrame:
+    """Return trade_id, break_type for qty/price mismatches on trades present on both sides."""
+
+    mask=merged["_merge"]=="both"
+    both=merged.loc[mask].copy()
+
+    qty_mask = both["qty_int"]!=both["qty_brk"]                               
+    qty = both.loc[qty_mask, ["trade_id"]].copy()
+    qty["break_type"] = "qty_mismatch"  
+
+    
+    # price mismatch: prices differ by more than the tolerance
+    price_mask =~np.isclose(both["price_int"],both["price_brk"], rtol=0, atol=0.01)  
+    price =  both.loc[price_mask,["trade_id"]].copy()   
+    price["break_type"] = "price_mismatch"
+              
+    result=pd.concat([qty,price],ignore_index=True)
+    return result
+    
+    
 
    
 
@@ -36,15 +57,14 @@ if __name__ == "__main__":
     internal = load_trades("data/internal.csv")
     broker = load_trades("data/broker.csv")
     merged = merge_trades(internal, broker)
-    breaks = find_missing(merged)
+    breaks = pd.concat([find_missing(merged), find_mismatches(merged)], ignore_index=True)    
     print(breaks)
 
     answer_key = pd.read_csv("data/answer_key.csv")
-    missing_types = ["missing_at_broker", "missing_internally"]
-    expected = answer_key[answer_key["break_type"].isin(missing_types)]         
+    expected_set = set(zip(answer_key['trade_id'],answer_key["break_type"]))      
 
     # compare as sets of (trade_id, break_type) pairs, because order doesn't matter
     found_set = set(zip(breaks["trade_id"], breaks["break_type"]))
-    expected_set = set(zip(expected["trade_id"], expected["break_type"]))
 
     print("Match!" if found_set == expected_set else f"MISMATCH\nmissed: {expected_set - found_set}\nextra: {found_set - expected_set}")
+
