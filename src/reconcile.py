@@ -1,5 +1,4 @@
 import pandas as pd 
-import numpy as np
 
 def load_trades(path: str) -> pd.DataFrame:
     """Read one trades CSV."""
@@ -42,7 +41,7 @@ def find_mismatches(merged: pd.DataFrame) -> pd.DataFrame:
 
     
     # price mismatch: prices differ by more than the tolerance
-    price_mask =~np.isclose(both["price_int"],both["price_brk"], rtol=0, atol=0.01)  
+    price_mask = (both["price_int"]-both["price_brk"]).abs().round(2) > 0.01
     price =  both.loc[price_mask,["trade_id"]].copy()   
     price["break_type"] = "price_mismatch"
               
