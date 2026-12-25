@@ -1,5 +1,7 @@
 import pandas as pd
 
+# Dollars. A difference of exactly this much is NOT a break.
+# Differences are rounded to cents first, so don't set this below 0.01.
 PRICE_TOLERANCE = 0.01
 
 
