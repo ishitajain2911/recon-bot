@@ -1,7 +1,13 @@
 import pandas as pd
 import numpy as np
 from generate_data import make_clean_trades, inject_breaks
-from reconcile import merge_trades, find_missing, find_mismatches, reconcile
+from reconcile import (
+    merge_trades,
+    find_missing,
+    find_mismatches,
+    reconcile,
+    find_side_mismatches,
+)
 
 
 def to_pairs(df: pd.DataFrame) -> set:
@@ -17,15 +23,15 @@ def test_to_pairs():
     assert to_pairs(df) == {("T001", "qty_mismatch"), ("T002", "price_mismatch")}
 
 
-def trade(trade_id, qty=100, price=100.0):
+def trade(trade_id, qty=100, price=100.0, side="BUY"):
     """One trade row; only qty and price vary in our tests."""
     return {
         "trade_id": trade_id,
         "trade_date": "2026-12-20",
         "ticker": "AAPL",
-        "side": "BUY",
         "qty": qty,
         "price": price,
+        "side": side,
     }
 
 
@@ -62,6 +68,16 @@ def test_price_mismatch():
     breaks = find_mismatches(merge_trades(internal, broker))
 
     assert to_pairs(breaks) == {("B", "price_mismatch")}
+
+
+def test_side_mismatch():
+    internal = pd.DataFrame([trade("A"), trade("B", side="BUY")])
+    broker = pd.DataFrame([trade("A"), trade("B", side="SELL")])
+
+    breaks = find_side_mismatches(merge_trades(internal, broker))
+
+    assert to_pairs(breaks) == {("B", "side_mismatch")}
+    assert to_pairs(reconcile(internal, broker)) == {("B", "side_mismatch")}
 
 
 def test_missing_trades():

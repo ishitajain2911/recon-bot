@@ -40,12 +40,13 @@ def inject_breaks(internal: pd.DataFrame, rng: np.random.Generator):
     broker = internal.copy()
     answer_key = []  # list of dicts: {"trade_id": ..., "break_type": ...}
 
-    # 1. Pick 7 DIFFERENT trade_ids to mess with (2 + 2 + 2 + 1)
-    picked = rng.choice(internal["trade_id"], size=7, replace=False)
+    # 1. Pick 8 DIFFERENT trade_ids to mess with (2 + 2 + 2 + 1 + 1)
+    picked = rng.choice(internal["trade_id"], size=8, replace=False)
     missing_ids = picked[0:2]
     qty_ids = picked[2:4]
     price_ids = picked[4:6]
     nudge_id = picked[6]
+    side_id = picked[7]
 
     # 2. Missing at broker: delete those rows from broker
     broker = broker[~broker["trade_id"].isin(missing_ids)]
@@ -77,8 +78,16 @@ def inject_breaks(internal: pd.DataFrame, rng: np.random.Generator):
         "qty": 100,
         "price": 450.0,
     }
+    
+
     broker = pd.concat([broker, pd.DataFrame([new_row])], ignore_index=True)
     answer_key.append({"trade_id": "T999", "break_type": "missing_internally"})
+
+    # 7. side mismatch
+    mask = broker["trade_id"] == side_id
+    sides = {"BUY": "SELL", "SELL": "BUY"}
+    broker.loc[mask, "side"] = broker.loc[mask, "side"].map(sides)
+    answer_key.append({"trade_id": side_id, "break_type": "side_mismatch"})
 
     return broker, pd.DataFrame(answer_key)
 

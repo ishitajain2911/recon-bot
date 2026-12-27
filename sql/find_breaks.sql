@@ -21,6 +21,14 @@ WHERE i.qty <> b.qty
 
 UNION ALL
 
+
+SELECT i.trade_id, 'side_mismatch' AS break_type
+FROM internal_trades i
+INNER JOIN broker_trades b ON i.trade_id = b.trade_id
+WHERE i.side<>b.side
+
+UNION ALL 
+
 SELECT i.trade_id, 'price_mismatch' AS break_type
 FROM internal_trades i
 INNER JOIN broker_trades b ON i.trade_id = b.trade_id

@@ -62,11 +62,20 @@ def find_mismatches(merged: pd.DataFrame) -> pd.DataFrame:
     return result
 
 
+def find_side_mismatches(merged: pd.DataFrame) -> pd.DataFrame:
+    both = merged.loc[merged["_merge"] == "both"].copy()
+    side_mask = both["side_int"] != both["side_brk"]
+    result = both.loc[side_mask, ["trade_id"]].copy()
+    result["break_type"] = "side_mismatch"
+    return result
+
+
 def reconcile(internal: pd.DataFrame, broker: pd.DataFrame) -> pd.DataFrame:
     """Return every break (trade_id, break_type) between the two tables."""
     merged = merge_trades(internal, broker)
     breaks = pd.concat(
-        [find_missing(merged), find_mismatches(merged)], ignore_index=True
+        [find_missing(merged), find_mismatches(merged), find_side_mismatches(merged)],
+        ignore_index=True,
     )
     return breaks
 
